@@ -1,0 +1,40 @@
+{
+  "appId": "com.docanalyzer.app",
+  "productName": "DocAnalyzer AI",
+  "directories": {
+    "output": "dist",
+    "buildResources": "resources"
+  },
+  "files": [
+    "src/main/**/*",
+    "src/preload/**/*",
+    "dist-renderer/**/*",
+    "node_modules/**/*",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "src/python",
+      "to": "python",
+      "filter": ["**/*", "!**/__pycache__", "!**/venv"]
+    }
+  ],
+  "win": {
+    "target": ["nsis"],
+    "icon": "resources/icons/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true
+  },
+  "mac": {
+    "target": ["dmg"],
+    "icon": "resources/icons/icon.icns",
+    "category": "public.app-category.productivity"
+  },
+  "linux": {
+    "target": ["AppImage", "deb"],
+    "icon": "resources/icons/icon.png",
+    "category": "Office"
+  }
+}

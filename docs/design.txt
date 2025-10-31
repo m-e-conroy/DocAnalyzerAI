@@ -1,0 +1,591 @@
+# Design Document
+
+## Application Overview
+### Purpose
+DocAnalyzer AI is an intelligent document analysis desktop application that empowers users to extract, analyze, and transform information from various document formats. Leveraging IBM's Granite AI models and Docling document processing capabilities, the application enables users to ask natural language questions about their documents, perform calculations, reformat content, and generate outputs in multiple formats including tables, charts, and summaries.
+
+### Scope
+**Included:**
+- Multi-format document ingestion (PDF, DOCX, XLSX, TXT, Images - JPG, PNG, etc.)
+- Natural language query interface for document analysis
+- AI-powered information extraction and summarization
+- Optical Character Recognition (OCR) for image-based documents
+- Data calculations and transformations
+- Multiple output formats (tables, charts, summaries, JSON, CSV)
+- Document reformatting capabilities
+- Local processing with optional cloud AI integration
+- Cross-platform desktop application (Windows, macOS, Linux)
+
+**Excluded:**
+- Real-time collaborative editing
+- Cloud document storage (local file system only)
+- Mobile application versions (desktop only)
+- Direct integration with third-party cloud services (Dropbox, Google Drive, etc.)
+- Document creation from scratch (analysis only)
+
+## Requirements
+### Functional Requirements
+- **FR1:** Users can import documents in multiple formats (PDF, DOCX, XLSX, TXT, JPG, PNG, TIFF, BMP)
+- **FR2:** Users can ask natural language questions about document content
+- **FR3:** System extracts and presents relevant information based on user queries
+- **FR4:** Users can perform calculations on numerical data found in documents
+- **FR5:** Users can reformat document structure and layout
+- **FR6:** Users can export results as tables, charts, summaries, JSON, or CSV
+- **FR7:** System provides document preview with highlighting of relevant sections
+- **FR8:** Users can save and reload analysis sessions
+- **FR9:** System maintains a history of queries and results per document
+- **FR10:** Users can batch process multiple documents with the same query
+
+### Non-Functional Requirements
+- **Performance:** Process standard documents (< 50 pages) within 30 seconds; respond to queries within 5 seconds
+- **Security:** All processing occurs locally; no data transmitted without explicit user consent
+- **Scalability:** Handle documents up to 500 pages and 100MB file size
+- **Usability:** Intuitive interface requiring no technical knowledge; accessible to users with disabilities
+- **Reliability:** 99% uptime; graceful error handling with clear user feedback
+- **Compatibility:** Support Windows 10+, macOS 10.15+, Ubuntu 20.04+
+
+## System Architecture
+### High-Level Architecture
+DocAnalyzer AI follows a three-tier desktop architecture:
+
+1. **Presentation Layer (Vue3):** Handles user interface, user interactions, and result visualization
+2. **Application Layer (Electron Main Process):** Manages application lifecycle, file system access, and coordinates processing
+3. **Processing Layer (Node.js + Python Bridge):** Integrates Docling for document parsing and IBM Granite AI for intelligent analysis
+
+The application uses an event-driven architecture where the Vue3 frontend communicates with Electron's main process via IPC (Inter-Process Communication), which then orchestrates document processing through Docling and AI inference through IBM Granite models.
+
+### Components
+#### Frontend UI (Vue3 Composition API)
+- **Responsibilities:** User interface rendering, file upload handling, query input, result visualization
+- **Key Features:** Document preview, interactive charts, query history, export options
+- **Technology:** Vue3 with Composition API, Vue Router, Pinia for state management, Chart.js for visualizations
+
+#### Document Manager (Electron Main Process)
+- **Responsibilities:** File system operations, document storage, session management
+- **Key Features:** File validation, temporary storage, metadata extraction
+- **Technology:** Node.js, Electron Main Process, fs/path modules
+
+#### Document Parser (Docling Integration)
+- **Responsibilities:** Parse various document formats, extract text and structure, OCR processing
+- **Key Features:** Multi-format support, table extraction, image processing
+- **Technology:** Docling library (Python), child_process for Python bridge
+
+#### AI Analysis Engine (IBM Granite Integration)
+- **Responsibilities:** Natural language understanding, information extraction, calculation processing
+- **Key Features:** Query interpretation, context-aware responses, data transformation
+- **Technology:** IBM Granite AI models, LangChain for orchestration
+
+#### Output Formatter
+- **Responsibilities:** Transform AI results into requested output formats
+- **Key Features:** Table generation, chart creation, summary formatting, export functionality
+- **Technology:** Node.js, Chart.js, json2csv, XLSX library
+
+### Data Flow
+1. **Document Ingestion:** User selects file → Electron validates → File copied to temp storage → Metadata extracted
+2. **Document Processing:** Docling parses document → Extracts text, tables, images → Structures content → OCR on images if needed
+3. **Query Processing:** User enters query → Frontend sends to main process → Query preprocessed → Sent to Granite AI with document context
+4. **Analysis:** Granite AI processes query → Extracts relevant information → Performs calculations if needed → Generates structured response
+5. **Result Presentation:** Response formatted by Output Formatter → Sent to frontend → Rendered as table/chart/summary → User can export
+
+## Technology Stack
+### Frontend
+- **Vue 3.4+** with Composition API (JavaScript, not TypeScript)
+- **Vue Router 4** for navigation
+- **Pinia** for state management
+- **Chart.js** with vue-chartjs wrapper for data visualizations
+- **Element Plus** or **Vuetify** for UI component library
+- **TailwindCSS** for styling and responsive design
+- **Vite** as build tool and dev server
+
+### Backend (Electron Main Process)
+- **Electron 28+** for desktop application framework
+- **Node.js 18+** for runtime environment
+- **electron-store** for persistent application settings
+- **child_process** for Python bridge communication
+- **XLSX** for Excel file processing
+- **pdf-parse** for PDF text extraction (backup)
+- **json2csv** for CSV export
+
+### AI & Document Processing
+- **IBM Granite AI Models** (granite-13b-chat or granite-20b-code) for NLP and analysis
+- **Docling** (Python) for advanced document parsing and structure extraction
+- **Tesseract OCR** (via node-tesseract-ocr) for image text recognition
+- **LangChain** (Python) for AI orchestration and prompt management
+- **Python 3.10+** runtime for Docling and AI model integration
+
+### Database
+- **NeDB** (embedded database) for query history and session storage
+- **LocalStorage** for user preferences and application state
+- File system-based document storage (no cloud database)
+
+### Infrastructure
+- **Local processing:** All AI inference and document processing runs locally
+- **Electron Builder** for packaging and distribution
+- **GitHub Actions** for CI/CD pipeline
+- **Auto-updater** for application updates
+- **Platform-specific installers:** NSIS (Windows), DMG (macOS), AppImage/DEB (Linux)
+
+## User Interface Design
+### Application Style
+- **Design Philosophy:** Clean, modern, professional with focus on readability and efficiency
+- **Color Scheme:** 
+  - Primary: Deep blue (#1e3a8a) for trust and professionalism
+  - Secondary: Teal (#14b8a6) for actions and highlights
+  - Neutral: Gray scale for backgrounds and text
+  - Accent: Amber (#f59e0b) for warnings and important actions
+- **Typography:** 
+  - Headings: Inter or Poppins (sans-serif)
+  - Body: System font stack for performance
+  - Code/Data: JetBrains Mono or Fira Code (monospace)
+- **Layout:** Three-column layout with collapsible panels for maximum flexibility
+- **Interactions:** Smooth transitions, loading indicators, drag-and-drop support
+
+### User Flows
+**Flow 1: First-Time Document Analysis**
+1. Launch application → Welcome screen with quick start guide
+2. Click "Import Document" or drag-and-drop file
+3. Document preview loads in center panel
+4. Enter question in query input field
+5. Click "Analyze" or press Enter
+6. Loading indicator shows processing status
+7. Results display in right panel with visualization options
+8. User can export, save, or ask follow-up questions
+
+**Flow 2: Batch Document Processing**
+1. Click "Batch Mode" from toolbar
+2. Select multiple documents or entire folder
+3. Enter single query to apply to all documents
+4. Configure output format (table/CSV/summary)
+5. Click "Process All"
+6. Progress bar shows completion status
+7. Results compiled into single exportable report
+
+**Flow 3: Document Reformatting**
+1. Import document
+2. Select "Reformat" from toolbar
+3. Choose target format and layout options
+4. Preview reformatted document
+5. Apply AI suggestions for improvements
+6. Export in desired format
+
+### Wireframes/Mockups
+**Main Application Layout:**
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  DocAnalyzer AI                    [–] [□] [×]                   │
+├─────────────────────────────────────────────────────────────────┤
+│  [Import] [Batch] [History] [Settings]          [User Profile]  │
+├──────────────┬──────────────────────────┬───────────────────────┤
+│              │                          │                       │
+│  Document    │   Document Preview       │   Analysis Results    │
+│  Library     │                          │                       │
+│              │   [PDF/Image Viewer]     │   Query: [________]   │
+│  📄 Doc1.pdf │                          │   [Analyze Button]    │
+│  📄 Doc2.docx│                          │                       │
+│  📊 Data.xlsx│   [Page 1 of 10]         │   📊 Chart View       │
+│              │                          │   📋 Table View       │
+│  [+ Import]  │                          │   📝 Summary View     │
+│              │   [Zoom Controls]        │                       │
+│              │                          │   [Export Options]    │
+│              │                          │                       │
+├──────────────┴──────────────────────────┴───────────────────────┤
+│  Status: Ready | Last Updated: 2 mins ago | Processing: 0 docs  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Accessibility Features
+- **WCAG 2.1 AA Compliance:** All UI elements meet contrast requirements
+- **Keyboard Navigation:** Full application navigable via keyboard shortcuts
+- **Screen Reader Support:** ARIA labels on all interactive elements
+- **Focus Indicators:** Clear visual focus states for all controls
+- **Resizable Text:** User can adjust font sizes up to 200%
+- **Color Blind Friendly:** Information conveyed through more than just color
+- **Voice Input:** Support for speech-to-text for queries
+- **High Contrast Mode:** Optional high contrast theme
+- **Reduced Motion:** Respects prefers-reduced-motion settings
+
+## Database Design
+### Schema (NeDB Collections)
+**Documents Collection:**
+```javascript
+{
+  _id: String,              // Unique document ID
+  filename: String,         // Original filename
+  filepath: String,         // Path to stored file
+  fileType: String,         // File extension/type
+  fileSize: Number,         // Size in bytes
+  uploadDate: Date,         // When imported
+  lastAnalyzed: Date,       // Last query time
+  pageCount: Number,        // Number of pages
+  metadata: Object,         // Extracted metadata
+  thumbnail: String         // Base64 thumbnail
+}
+```
+
+**Queries Collection:**
+```javascript
+{
+  _id: String,              // Unique query ID
+  documentId: String,       // Reference to document
+  query: String,            // User's question
+  timestamp: Date,          // When query was made
+  processingTime: Number,   // Milliseconds to process
+  result: Object,           // AI response data
+  outputFormat: String,     // table/chart/summary/json
+  exported: Boolean,        // Whether result was exported
+  feedback: Number          // User rating (1-5)
+}
+```
+
+**Sessions Collection:**
+```javascript
+{
+  _id: String,              // Unique session ID
+  name: String,             // User-defined name
+  documentIds: Array,       // Associated documents
+  queryIds: Array,          // Associated queries
+  createdDate: Date,        // Creation timestamp
+  lastModified: Date,       // Last update
+  tags: Array               // User-defined tags
+}
+```
+
+**Settings Collection:**
+```javascript
+{
+  _id: String,              // "user_preferences"
+  theme: String,            // light/dark/auto
+  language: String,         // UI language
+  defaultOutputFormat: String,
+  aiModel: String,          // Selected Granite model
+  ocrEnabled: Boolean,
+  autoSave: Boolean,
+  maxFileSize: Number,
+  recentFiles: Array        // Recently opened files
+}
+```
+
+### Data Models
+**Document Model:**
+- Represents a single uploaded document with all metadata
+- Maintains reference to physical file location
+- Tracks usage statistics and analysis history
+
+**Query Result Model:**
+- Stores user queries and AI-generated responses
+- Links to source document for context
+- Supports multiple output format representations
+
+**Analysis Session Model:**
+- Groups related documents and queries
+- Enables workflow management
+- Supports collaborative analysis scenarios
+
+## API Design
+### IPC Channels (Electron Main ↔ Renderer Communication)
+
+**Document Operations:**
+- `document:import` - Import and process a new document
+- `document:delete` - Remove document from library
+- `document:getList` - Retrieve all imported documents
+- `document:getPreview` - Get document preview/thumbnail
+- `document:exportOriginal` - Export original document
+
+**Analysis Operations:**
+- `analysis:query` - Send query to AI for processing
+- `analysis:getHistory` - Retrieve query history for document
+- `analysis:cancel` - Cancel ongoing analysis
+- `analysis:feedback` - Submit user feedback on results
+
+**Export Operations:**
+- `export:table` - Export results as table (XLSX/CSV)
+- `export:chart` - Export visualization as image
+- `export:summary` - Export as formatted text/PDF
+- `export:json` - Export raw data as JSON
+
+**Session Operations:**
+- `session:create` - Create new analysis session
+- `session:load` - Load existing session
+- `session:save` - Save current session state
+- `session:delete` - Delete session
+
+**Settings Operations:**
+- `settings:get` - Retrieve user preferences
+- `settings:update` - Update settings
+- `settings:reset` - Reset to defaults
+
+### Authentication
+**Local Application:** No authentication required as application runs locally
+**IBM Granite API:** API key stored securely using electron-store with encryption
+**Future Cloud Integration:** OAuth 2.0 for optional cloud features
+
+## Security Considerations
+### Authentication & Authorization
+- **Local Application:** No user authentication required
+- **API Keys:** IBM Granite API keys encrypted at rest using electron-store encryption
+- **File System:** Application runs with user-level permissions (no elevated privileges)
+- **Sandboxing:** Renderer process runs in sandboxed mode for security isolation
+
+### Data Protection
+- **Local Storage:** All documents stored locally in user's application data directory
+- **Encryption:** Sensitive settings encrypted using OS keychain (keytar library)
+- **No External Transmission:** Documents never leave local machine unless explicitly exported
+- **Temporary Files:** Cleaned up on application exit or error
+- **Memory Management:** Sensitive data cleared from memory after processing
+- **Update Security:** Code signing for application updates
+- **Content Security Policy:** Strict CSP headers to prevent XSS attacks
+- **Context Isolation:** Enabled in Electron for renderer process security
+
+## Testing Strategy
+### Unit Testing
+- **Framework:** Vitest for Vue components and utility functions
+- **Coverage Target:** 80% code coverage minimum
+- **Component Testing:** Vue Test Utils for isolated component testing
+- **Mock Strategy:** Mock IPC calls, file system operations, and AI responses
+- **Test Files:** Co-located with components (*.spec.js)
+
+### Integration Testing
+- **Framework:** Playwright for end-to-end testing
+- **Scenarios:** Complete user workflows from document import to export
+- **Test Documents:** Curated set of sample documents (PDF, DOCX, XLSX, images)
+- **AI Mocking:** Mock AI responses for consistent testing
+- **Performance Testing:** Measure processing time for various document sizes
+
+### User Acceptance Testing
+- **Alpha Testing:** Internal team testing with real documents
+- **Beta Testing:** Selected users from target audience
+- **Feedback Channels:** In-app feedback form, GitHub issues
+- **Success Criteria:** 90% task completion rate, <5% error rate
+- **Usability Metrics:** System Usability Scale (SUS) score >70
+
+## Deployment
+### Environment Setup
+**Development Environment:**
+- Node.js 18+ and npm/yarn
+- Python 3.10+ with pip
+- Git for version control
+- VS Code or preferred IDE
+- Electron development tools
+
+**Staging Environment:**
+- CI/CD pipeline on GitHub Actions
+- Automated builds for all platforms
+- Test signing certificates
+- Beta update channel
+
+**Production Environment:**
+- Code signing certificates (Windows, macOS)
+- Notarization for macOS builds
+- Auto-update server for distribution
+- GitHub Releases for public distribution
+
+### Deployment Process
+1. **Code Commit:** Developer pushes to main branch
+2. **CI Pipeline:** GitHub Actions runs tests and linters
+3. **Build:** Electron Builder creates installers for Windows/macOS/Linux
+4. **Code Signing:** Platform-specific signing applied
+5. **Artifact Upload:** Installers uploaded to GitHub Releases
+6. **Auto-Update:** Existing users notified of new version
+7. **Distribution:** New users download from website/GitHub
+
+## Monitoring & Maintenance
+### Logging
+- **Application Logs:** Winston or electron-log for structured logging
+- **Log Levels:** ERROR, WARN, INFO, DEBUG
+- **Log Location:** User's application data directory
+- **Log Rotation:** Daily rotation with 7-day retention
+- **Privacy:** No sensitive document content logged, only metadata
+
+### Monitoring
+- **Error Tracking:** Sentry for crash reporting (opt-in)
+- **Usage Analytics:** Privacy-respecting analytics (Plausible or similar)
+- **Performance Metrics:** Processing times, memory usage, file sizes
+- **Health Checks:** Application startup validation, model availability checks
+- **User Feedback:** In-app rating system and bug reports
+
+### Backup & Recovery
+- **User Data:** Users responsible for backing up documents (local storage)
+- **Settings Backup:** Export/import settings as JSON file
+- **Session Recovery:** Auto-save session state every 5 minutes
+- **Crash Recovery:** Restore last known state on unexpected exit
+- **Database Backup:** Automatic NeDB backup before updates
+
+## Timeline & Milestones
+### Phase 1: Foundation (Weeks 1-4)
+**Goal:** Establish core infrastructure and basic document processing
+
+**Deliverables:**
+- Electron + Vue3 project scaffolding
+- Basic UI layout with three-panel design
+- Document import functionality (PDF, DOCX, TXT)
+- File storage and management system
+- Docling integration for document parsing
+- Simple document preview
+
+**Success Criteria:** Can import and display documents
+
+### Phase 2: AI Integration (Weeks 5-8)
+**Goal:** Integrate IBM Granite AI and implement query processing
+
+**Deliverables:**
+- IBM Granite AI model integration
+- Query input interface
+- Basic Q&A functionality
+- Result display in text format
+- Query history tracking
+- Error handling and user feedback
+
+**Success Criteria:** Users can ask questions and receive AI-generated answers
+
+### Phase 3: Advanced Features (Weeks 9-12)
+**Goal:** Add calculations, reformatting, and multiple output formats
+
+**Deliverables:**
+- Calculation engine for numerical data
+- Document reformatting capabilities
+- Table view with sortable columns
+- Chart generation (bar, line, pie charts)
+- Summary generation with customization
+- Export functionality (JSON, CSV, XLSX)
+
+**Success Criteria:** Support all major output formats and transformations
+
+### Phase 4: Enhanced UX & OCR (Weeks 13-16)
+**Goal:** Improve user experience and add image processing
+
+**Deliverables:**
+- Image file support (JPG, PNG, TIFF)
+- OCR integration with Tesseract
+- Batch processing mode
+- Session management
+- Advanced document preview with highlighting
+- Drag-and-drop file import
+- Keyboard shortcuts
+
+**Success Criteria:** Seamless handling of image-based documents
+
+### Phase 5: Polish & Testing (Weeks 17-20)
+**Goal:** Refine application and ensure quality
+
+**Deliverables:**
+- Comprehensive testing (unit, integration, E2E)
+- Accessibility improvements
+- Performance optimization
+- Settings and preferences
+- Application themes (light/dark)
+- Documentation and help system
+- Bug fixes and refinements
+
+**Success Criteria:** Pass all acceptance criteria and usability tests
+
+### Phase 6: Deployment & Launch (Weeks 21-24)
+**Goal:** Prepare for release and distribution
+
+**Deliverables:**
+- Code signing setup
+- Installer creation for all platforms
+- Auto-update mechanism
+- User documentation and tutorials
+- Marketing website
+- Beta testing program
+- Public release v1.0
+
+**Success Criteria:** Successfully deployed to all target platforms
+
+## User Goals
+### Primary Goals
+1. **Quick Information Retrieval:** Find specific information in documents without manual searching
+2. **Data Analysis:** Perform calculations on numerical data embedded in documents
+3. **Document Understanding:** Get summaries and insights from complex documents
+4. **Format Conversion:** Transform document data into useful formats (tables, charts)
+5. **Batch Processing:** Analyze multiple documents efficiently
+6. **Privacy Assurance:** Process sensitive documents locally without cloud exposure
+
+### Secondary Goals
+1. Compare information across multiple documents
+2. Extract structured data from unstructured documents
+3. Generate reports from document analysis
+4. Maintain history of analyses for reference
+5. Customize output formats to match workflow needs
+
+## Application Goals
+### Core Objectives
+1. **Accuracy:** Provide highly accurate information extraction (>95% accuracy)
+2. **Speed:** Deliver fast processing times (<30s for typical documents)
+3. **Usability:** Create intuitive interface requiring minimal learning
+4. **Flexibility:** Support wide range of document formats and use cases
+5. **Reliability:** Maintain stable operation with graceful error handling
+6. **Privacy:** Ensure all processing happens locally with no data leakage
+
+### Strategic Objectives
+1. Become the go-to tool for local document AI analysis
+2. Build reputation for privacy-focused AI tools
+3. Establish extensible platform for future AI features
+4. Foster community of users and contributors
+5. Demonstrate practical value of IBM Granite AI models
+
+## Risks & Mitigation
+### Technical Risks
+**Risk 1: AI Model Performance**
+- *Issue:* IBM Granite models may not perform well on certain document types
+- *Mitigation:* Implement fallback mechanisms, provide model selection options, gather feedback for fine-tuning
+
+**Risk 2: Large File Processing**
+- *Issue:* Very large documents may cause memory issues or crashes
+- *Mitigation:* Implement chunking strategy, set file size limits, show progress indicators, optimize memory usage
+
+**Risk 3: Python Bridge Reliability**
+- *Issue:* Communication between Node.js and Python processes may be unstable
+- *Mitigation:* Implement robust error handling, process restart mechanisms, comprehensive logging
+
+**Risk 4: Cross-Platform Compatibility**
+- *Issue:* Different behaviors on Windows/macOS/Linux
+- *Mitigation:* Extensive testing on all platforms, platform-specific code paths when needed, CI/CD testing
+
+**Risk 5: OCR Accuracy**
+- *Issue:* Poor quality scans may produce inaccurate text extraction
+- *Mitigation:* Provide confidence scores, manual correction options, image preprocessing
+
+### Business Risks
+**Risk 1: User Adoption**
+- *Issue:* Users may not understand the value or how to use the tool
+- *Mitigation:* Comprehensive onboarding, video tutorials, clear use case examples, free trial period
+
+**Risk 2: Competitive Alternatives**
+- *Issue:* Cloud-based solutions may be more convenient
+- *Mitigation:* Emphasize privacy benefits, offline capability, faster processing, cost advantages
+
+**Risk 3: IBM Granite Model Access**
+- *Issue:* Changes to IBM's AI models or licensing
+- *Mitigation:* Design modular AI interface, support multiple model backends, monitor IBM's roadmap
+
+**Risk 4: Resource Requirements**
+- *Issue:* Application may require significant local computing resources
+- *Mitigation:* Provide lightweight mode, optimize model loading, clear system requirements communication
+
+## Appendices
+### Glossary
+- **Docling:** Open-source document parsing library for extracting structured content from various formats
+- **IBM Granite:** Family of AI language models developed by IBM for enterprise use
+- **Composition API:** Modern Vue 3 API for organizing component logic
+- **IPC:** Inter-Process Communication, mechanism for Electron processes to communicate
+- **OCR:** Optical Character Recognition, technology for extracting text from images
+- **NeDB:** Embedded persistent database for Node.js applications
+- **LangChain:** Framework for developing applications powered by language models
+
+### References
+**Technologies:**
+- Electron: https://www.electronjs.org/
+- Vue 3: https://vuejs.org/
+- Docling: https://github.com/DS4SD/docling
+- IBM Granite AI: https://www.ibm.com/granite
+- Chart.js: https://www.chartjs.org/
+
+**Design Inspiration:**
+- Notion AI for intelligent document interaction
+- Adobe Acrobat for document preview and manipulation
+- Tableau for data visualization approaches
+
+**Accessibility Standards:**
+- WCAG 2.1 Guidelines: https://www.w3.org/WAI/WCAG21/quickref/
+- Electron Accessibility: https://www.electronjs.org/docs/latest/tutorial/accessibility

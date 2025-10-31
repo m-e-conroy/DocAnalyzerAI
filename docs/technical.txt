@@ -1,0 +1,815 @@
+TECHNICAL DOCUMENTATION
+
+Project: DocAnalyzer AI
+Version: 1.0.0
+Date: October 31, 2025
+Author: Development Team
+
+================================================================================
+
+1. OVERVIEW
+
+DocAnalyzer AI is a cross-platform desktop application built with Electron and 
+Vue 3 that provides intelligent document analysis capabilities. The application 
+leverages IBM's Granite AI models and Docling document processing library to 
+enable users to query, analyze, and transform various document formats through 
+natural language interactions.
+
+Key Technical Features:
+- Multi-process Electron architecture for stability and performance
+- Vue 3 Composition API for reactive, component-based UI
+- Python integration for advanced document processing (Docling)
+- Local AI inference using IBM Granite models
+- Support for PDF, DOCX, XLSX, TXT, and image formats
+- Real-time document preview and result visualization
+- Embedded database (NeDB) for session and query persistence
+
+Target Platforms:
+- Windows 10+ (x64)
+- macOS 10.15+ (Intel and Apple Silicon)
+- Linux Ubuntu 20.04+ (x64)
+
+2. ARCHITECTURE
+
+2.1 Application Structure
+┌─────────────────────────────────────────────────────────────┐
+│                     Renderer Process (Vue 3)                │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
+│  │Document  │  │ Query    │  │ Results  │  │  Export  │   │
+│  │ Manager  │  │Interface │  │Visualizer│  │ Manager  │   │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+└──────────────────────┬──────────────────────────────────────┘
+                       │ IPC (contextBridge)
+┌──────────────────────┴──────────────────────────────────────┐
+│                  Main Process (Node.js)                     │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
+│  │   File   │  │ Session  │  │   IPC    │  │ Database │   │
+│  │  System  │  │ Manager  │  │ Handlers │  │ (NeDB)   │   │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+│  ┌──────────┐  ┌──────────────────────────────────────┐   │
+│  │  Python  │  │      AI Orchestration Layer          │   │
+│  │  Bridge  │  └──────────────────────────────────────┘   │
+│  └──────────┘                                              │
+└──────────────────────┬──────────────────────────────────────┘
+                       │ child_process / spawn
+┌──────────────────────┴──────────────────────────────────────┐
+│                Python Worker Process                        │
+│  ┌──────────────┐  ┌─────────────────┐  ┌──────────────┐  │
+│  │   Docling    │  │   IBM Granite   │  │  LangChain   │  │
+│  │Document Parse│  │   AI Models     │  │Orchestration │  │
+│  └──────────────┘  └─────────────────┘  └──────────────┘  │
+│  ┌──────────────┐  ┌─────────────────┐                    │
+│  │  Tesseract   │  │  Data Transform │                    │
+│  │     OCR      │  │     Engine      │                    │
+│  └──────────────┘  └─────────────────┘                    │
+└─────────────────────────────────────────────────────────────┘
+
+2.2 Process Communication Flow
+1. User Action (Renderer) → IPC Send → Main Process
+2. Main Process validates and preprocesses request
+3. Main spawns Python worker with request data
+4. Python worker processes using Docling/Granite
+5. Python returns JSON result to Main via stdout
+6. Main process parses and validates response
+7. Main sends result via IPC → Renderer updates UI
+
+2.3 Data Flow Architecture
+Document Import → Parse & Extract → Store Metadata → Display Preview
+User Query → Preprocess → Send to AI → Extract Answer → Format Result
+Export Request → Gather Data → Transform Format → Save File
+
+3. REQUIREMENTS
+
+3.1 System Requirements
+Minimum:
+- OS: Windows 10, macOS 10.15, Ubuntu 20.04
+- CPU: Dual-core processor, 2.0 GHz
+- RAM: 8 GB
+- Storage: 2 GB free space
+- Display: 1280x720 resolution
+
+Recommended:
+- CPU: Quad-core processor, 3.0 GHz+
+- RAM: 16 GB
+- Storage: 5 GB free space (for AI models)
+- Display: 1920x1080 resolution
+- GPU: Dedicated GPU for faster AI inference (optional)
+
+3.2 Software Dependencies
+Runtime Requirements:
+- Node.js 18.x or higher
+- Python 3.10 or higher
+- npm 9.x or higher
+
+Development Requirements:
+- Git 2.x
+- Code editor (VS Code recommended)
+- Platform-specific build tools:
+  * Windows: Visual Studio Build Tools
+  * macOS: Xcode Command Line Tools
+  * Linux: build-essential package
+
+4. IMPLEMENTATION
+
+4.1 Technology Stack Details
+
+Frontend (Renderer Process):
+├── Vue 3.4.x - Progressive JavaScript framework
+│   └── Composition API for component logic
+├── Vue Router 4.x - Client-side routing
+├── Pinia 2.x - State management
+├── Chart.js 4.x - Data visualization
+│   └── vue-chartjs - Vue wrapper for Chart.js
+├── TailwindCSS 3.x - Utility-first CSS framework
+├── Element Plus - Vue 3 component library
+└── Vite 5.x - Build tool and dev server
+
+Backend (Main Process):
+├── Electron 28.x - Desktop application framework
+├── Node.js 18.x - JavaScript runtime
+├── electron-store - Persistent storage
+├── nedb - Embedded database
+├── XLSX - Excel file processing
+├── pdf-parse - PDF text extraction
+├── json2csv - CSV export utility
+└── winston - Logging framework
+
+Python Stack:
+├── Python 3.10+ - Runtime
+├── Docling - Document parsing library
+├── IBM Granite Models - AI inference
+├── LangChain - AI orchestration
+├── Tesseract OCR - Image text recognition
+├── Pillow - Image processing
+└── pandas - Data manipulation
+
+4.2 Project Structure
+docanalyzer-ai/
+├── src/
+│   ├── main/                      # Electron main process
+│   │   ├── index.js              # Application entry point
+│   │   ├── ipc-handlers.js       # IPC message handlers
+│   │   ├── window-manager.js     # Window creation/management
+│   │   ├── file-manager.js       # File system operations
+│   │   ├── python-bridge.js      # Python process communication
+│   │   └── database.js           # NeDB database wrapper
+│   ├── renderer/                  # Vue 3 application
+│   │   ├── src/
+│   │   │   ├── components/       # Vue components
+│   │   │   │   ├── DocumentLibrary.vue
+│   │   │   │   ├── DocumentPreview.vue
+│   │   │   │   ├── QueryInterface.vue
+│   │   │   │   ├── ResultsPanel.vue
+│   │   │   │   └── ExportDialog.vue
+│   │   │   ├── stores/           # Pinia stores
+│   │   │   │   ├── documents.js
+│   │   │   │   ├── queries.js
+│   │   │   │   └── settings.js
+│   │   │   ├── views/            # Page components
+│   │   │   │   ├── HomeView.vue
+│   │   │   │   ├── AnalysisView.vue
+│   │   │   │   └── SettingsView.vue
+│   │   │   ├── router/           # Vue Router config
+│   │   │   ├── utils/            # Utility functions
+│   │   │   ├── App.vue           # Root component
+│   │   │   └── main.js           # Vue app entry
+│   │   ├── index.html            # HTML entry point
+│   │   └── vite.config.js        # Vite configuration
+│   ├── preload/                   # Electron preload scripts
+│   │   └── index.js              # Context bridge setup
+│   └── python/                    # Python worker
+│       ├── main.py               # Python entry point
+│       ├── docling_parser.py     # Document parsing
+│       ├── granite_client.py     # AI model interface
+│       ├── ocr_processor.py      # OCR functionality
+│       └── requirements.txt      # Python dependencies
+├── resources/                     # Application resources
+│   ├── icons/                    # App icons
+│   └── sample-docs/              # Sample documents
+├── tests/                         # Test files
+│   ├── unit/                     # Unit tests
+│   ├── integration/              # Integration tests
+│   └── e2e/                      # End-to-end tests
+├── package.json                   # Node dependencies
+├── electron-builder.json          # Build configuration
+├── .gitignore
+└── README.md
+
+4.3 Key Implementation Patterns
+
+Singleton Pattern:
+- Database connection management
+- Python worker process pool
+- Application settings manager
+
+Observer Pattern:
+- IPC event handling
+- Vue reactive state management
+- Document processing status updates
+
+Factory Pattern:
+- Document parser selection based on file type
+- Output formatter creation based on result type
+
+Strategy Pattern:
+- Different AI model selection strategies
+- Various export format handlers
+
+4.4 Core Modules Implementation
+
+Module: Document Parser (Python)
+├── Inputs: File path, file type
+├── Process:
+│   1. Detect file type and encoding
+│   2. Route to appropriate parser (Docling)
+│   3. Extract text, tables, images
+│   4. Apply OCR if needed
+│   5. Structure content with metadata
+├── Outputs: Structured JSON with document content
+
+Module: AI Query Processor (Python)
+├── Inputs: Query text, document context
+├── Process:
+│   1. Preprocess query (clean, tokenize)
+│   2. Construct prompt with document context
+│   3. Send to IBM Granite model
+│   4. Parse and validate response
+│   5. Extract structured data if needed
+├── Outputs: JSON response with answer and metadata
+
+Module: Result Formatter (Node.js)
+├── Inputs: AI response, output format preference
+├── Process:
+│   1. Validate response structure
+│   2. Apply format-specific transformation
+│   3. Generate visualization if needed
+│   4. Prepare export-ready data
+├── Outputs: Formatted result for display/export
+
+5. API REFERENCE
+
+5.1 IPC API (Renderer ↔ Main)
+
+document:import
+Purpose: Import a new document into the application
+Parameters:
+  - filePath (string): Absolute path to document file
+  - options (object): Optional processing preferences
+Returns: Promise<{documentId, metadata, thumbnail}>
+
+document:query
+Purpose: Send AI query for document analysis
+Parameters:
+  - documentId (string): Target document ID
+  - query (string): User's natural language question
+  - outputFormat (string): Desired format ('text'|'table'|'chart'|'json')
+Returns: Promise<{result, processingTime, confidence}>
+
+document:export
+Purpose: Export analysis results
+Parameters:
+  - queryId (string): Query result to export
+  - format (string): Export format ('csv'|'xlsx'|'json'|'pdf')
+  - destination (string): Save file path
+Returns: Promise<{success, filePath}>
+
+5.2 Python Worker API
+
+Function: parse_document(file_path, options)
+Input:
+  {
+    "file_path": "/path/to/document.pdf",
+    "options": {
+      "enable_ocr": true,
+      "extract_tables": true,
+      "extract_images": false
+    }
+  }
+Output:
+  {
+    "success": true,
+    "content": {
+      "text": "Document text content...",
+      "tables": [...],
+      "metadata": {...}
+    },
+    "processing_time": 2.5
+  }
+
+Function: process_query(document_content, query, model_config)
+Input:
+  {
+    "document_content": {...},
+    "query": "What is the total revenue?",
+    "model_config": {
+      "model": "granite-13b-chat",
+      "temperature": 0.3,
+      "max_tokens": 500
+    }
+  }
+Output:
+  {
+    "success": true,
+    "answer": "The total revenue is $1.2M",
+    "confidence": 0.92,
+    "sources": [...],
+    "processing_time": 1.8
+  }
+
+6. CONFIGURATION
+
+6.1 Application Configuration (electron-store)
+{
+  "app": {
+    "theme": "light",           // light | dark | auto
+    "language": "en",           // UI language code
+    "firstRun": true            // First launch flag
+  },
+  "ai": {
+    "model": "granite-13b-chat",
+    "apiKey": "[encrypted]",
+    "temperature": 0.3,
+    "maxTokens": 500,
+    "localInference": true
+  },
+  "documents": {
+    "storagePath": "/path/to/docs",
+    "maxFileSize": 104857600,   // 100MB in bytes
+    "autoCleanup": true,
+    "retentionDays": 30
+  },
+  "processing": {
+    "enableOCR": true,
+    "ocrLanguage": "eng",
+    "extractTables": true,
+    "extractImages": false,
+    "parallelProcessing": true
+  },
+  "export": {
+    "defaultFormat": "csv",
+    "includeMetadata": true,
+    "compression": false
+  },
+  "ui": {
+    "defaultView": "analysis",
+    "showTutorial": true,
+    "panelLayout": "three-column",
+    "fontSize": "medium"
+  }
+}
+
+6.2 Build Configuration (electron-builder.json)
+{
+  "appId": "com.docanalyzer.app",
+  "productName": "DocAnalyzer AI",
+  "directories": {
+    "output": "dist",
+    "buildResources": "resources"
+  },
+  "files": [
+    "src/**/*",
+    "node_modules/**/*",
+    "package.json"
+  ],
+  "extraResources": [
+    {
+      "from": "src/python",
+      "to": "python"
+    }
+  ],
+  "win": {
+    "target": ["nsis"],
+    "icon": "resources/icons/icon.ico"
+  },
+  "mac": {
+    "target": ["dmg"],
+    "icon": "resources/icons/icon.icns",
+    "category": "public.app-category.productivity"
+  },
+  "linux": {
+    "target": ["AppImage", "deb"],
+    "icon": "resources/icons/icon.png",
+    "category": "Office"
+  }
+}
+
+7. DEPLOYMENT
+
+7.1 Development Setup
+
+Step 1: Install Prerequisites
+# Install Node.js 18+ and Python 3.10+
+node --version  # Verify Node.js installation
+python --version  # Verify Python installation
+
+Step 2: Clone and Setup Repository
+git clone <repository-url> docanalyzer-ai
+cd docanalyzer-ai
+npm install  # Install Node.js dependencies
+cd src/python
+pip install -r requirements.txt  # Install Python dependencies
+cd ../..
+
+Step 3: Configure Environment
+# Create .env file in project root
+echo "IBM_GRANITE_API_KEY=your_api_key_here" > .env
+echo "NODE_ENV=development" >> .env
+
+Step 4: Run Development Server
+npm run dev  # Starts Electron with hot-reload
+
+7.2 Build Process
+
+Development Build:
+npm run build:dev  # Build without optimization
+
+Production Build:
+npm run build  # Build optimized version
+npm run build:win  # Windows only
+npm run build:mac  # macOS only
+npm run build:linux  # Linux only
+
+Build Output:
+dist/
+├── win-unpacked/           # Windows build
+├── mac/                    # macOS build
+├── linux-unpacked/         # Linux build
+├── DocAnalyzer-Setup.exe   # Windows installer
+├── DocAnalyzer.dmg         # macOS installer
+└── DocAnalyzer.AppImage    # Linux installer
+
+7.3 Code Signing
+
+Windows:
+- Obtain code signing certificate (.pfx)
+- Set environment variables:
+  * CSC_LINK=path/to/certificate.pfx
+  * CSC_KEY_PASSWORD=certificate_password
+- electron-builder automatically signs during build
+
+macOS:
+- Enroll in Apple Developer Program
+- Obtain Developer ID Application certificate
+- Configure in electron-builder:
+  * CSC_LINK=path/to/certificate.p12
+  * CSC_KEY_PASSWORD=certificate_password
+- Notarize: npm run notarize
+
+Linux:
+- No signing required for AppImage/DEB
+
+7.4 Distribution
+
+Auto-Update Configuration:
+- Host releases on GitHub Releases
+- electron-updater checks for updates
+- Users notified of new versions
+- Background download and install
+
+Manual Distribution:
+1. Upload installers to GitHub Releases
+2. Update website download links
+3. Announce on social media/email
+4. Monitor crash reports and feedback
+
+7.5 CI/CD Pipeline (GitHub Actions)
+
+.github/workflows/build.yml:
+name: Build and Release
+on:
+  push:
+    tags:
+      - 'v*'
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - Checkout code
+      - Setup Node.js and Python
+      - Install dependencies
+      - Run tests
+      - Build application
+      - Upload artifacts
+      - Create release (on tag)
+
+8. TESTING
+
+8.1 Unit Testing
+
+Framework: Vitest
+Location: tests/unit/
+Coverage: 80% minimum
+
+Test Structure:
+describe('DocumentParser', () => {
+  it('should parse PDF files correctly', async () => {
+    const result = await parseDocument('sample.pdf');
+    expect(result.success).toBe(true);
+    expect(result.content.text).toBeDefined();
+  });
+});
+
+Run Tests:
+npm run test:unit  # Run all unit tests
+npm run test:unit:watch  # Watch mode
+npm run test:coverage  # Generate coverage report
+
+8.2 Integration Testing
+
+Framework: Playwright
+Location: tests/integration/
+
+Test Scenarios:
+- Document import workflow
+- Query processing end-to-end
+- Export functionality
+- Session management
+- IPC communication
+
+Run Tests:
+npm run test:integration
+
+8.3 End-to-End Testing
+
+Framework: Playwright
+Location: tests/e2e/
+
+Test Cases:
+1. First-time user onboarding
+2. Import document → Query → Export workflow
+3. Batch processing multiple documents
+4. Settings configuration and persistence
+5. Error handling and recovery
+
+Sample Test:
+test('complete analysis workflow', async ({ page }) => {
+  await page.goto('/');
+  await page.click('[data-test="import-button"]');
+  await page.setInputFiles('input[type="file"]', 'test.pdf');
+  await page.fill('[data-test="query-input"]', 'What is the total?');
+  await page.click('[data-test="analyze-button"]');
+  await expect(page.locator('[data-test="result"]')).toBeVisible();
+});
+
+Run Tests:
+npm run test:e2e
+
+8.4 Performance Testing
+
+Metrics to Monitor:
+- Document parsing time (< 30s for 50 pages)
+- Query response time (< 5s)
+- Memory usage (< 2GB for typical documents)
+- Application startup time (< 3s)
+
+Tools:
+- Chrome DevTools for profiling
+- Electron Performance Monitor
+- Custom timing instrumentation
+
+8.5 Test Data
+
+Sample Documents:
+tests/fixtures/
+├── sample.pdf           # 10-page PDF
+├── sample.docx          # Word document
+├── sample.xlsx          # Excel spreadsheet
+├── image-scan.jpg       # Scanned document
+└── complex-tables.pdf   # Document with tables
+
+Mock Responses:
+tests/mocks/
+├── ai-responses.json    # Mock AI outputs
+└── document-content.json  # Mock parsed content
+
+9. TROUBLESHOOTING
+
+9.1 Common Issues and Solutions
+
+Issue: Application won't start
+Symptoms: Window doesn't appear, crashes on launch
+Solutions:
+1. Check logs in: %APPDATA%/docanalyzer-ai/logs (Windows)
+2. Clear application cache: Delete %APPDATA%/docanalyzer-ai
+3. Reinstall application
+4. Verify system requirements met
+
+Issue: Python worker fails to start
+Symptoms: "Python worker not responding" error
+Solutions:
+1. Verify Python 3.10+ installed and in PATH
+2. Reinstall Python dependencies:
+   cd src/python && pip install -r requirements.txt
+3. Check Python executable path in settings
+4. Review logs for specific Python errors
+
+Issue: Document parsing fails
+Symptoms: "Failed to parse document" error
+Solutions:
+1. Verify file is not corrupted (open in native app)
+2. Check file size is under 100MB limit
+3. Ensure file format is supported
+4. Try enabling/disabling OCR in settings
+5. Check disk space available
+
+Issue: AI query returns no results
+Symptoms: Empty response or "No answer found"
+Solutions:
+1. Verify IBM Granite API key is configured
+2. Check internet connection (if using cloud model)
+3. Simplify query wording
+4. Ensure document content is properly extracted
+5. Try different AI model in settings
+
+Issue: Export fails
+Symptoms: "Export failed" error message
+Solutions:
+1. Check write permissions for destination folder
+2. Verify sufficient disk space
+3. Close any open files with same name
+4. Try different export format
+5. Check logs for specific error
+
+Issue: High memory usage
+Symptoms: Application slow, system lag
+Solutions:
+1. Close unused documents
+2. Reduce number of concurrent analyses
+3. Clear query history
+4. Restart application
+5. Reduce maxFileSize setting
+
+Issue: OCR not working
+Symptoms: Image documents show no text
+Solutions:
+1. Verify Tesseract OCR installed
+2. Enable OCR in settings
+3. Check image quality (resolution, contrast)
+4. Try different OCR language setting
+5. Preprocess image for better results
+
+9.2 Debug Mode
+
+Enable Debug Logging:
+1. Open Settings
+2. Enable "Debug Mode"
+3. Restart application
+4. Logs saved to: %APPDATA%/docanalyzer-ai/logs/debug.log
+
+View Developer Console:
+- Press Ctrl+Shift+I (Windows/Linux)
+- Press Cmd+Option+I (macOS)
+- View JavaScript errors and network activity
+
+9.3 Log Files
+
+Location:
+Windows: %APPDATA%/docanalyzer-ai/logs/
+macOS: ~/Library/Logs/docanalyzer-ai/
+Linux: ~/.config/docanalyzer-ai/logs/
+
+Log Files:
+- main.log: Main process events
+- renderer.log: UI events and errors
+- python.log: Python worker output
+- error.log: All errors and exceptions
+
+9.4 Support Resources
+
+- GitHub Issues: https://github.com/[org]/docanalyzer-ai/issues
+- Documentation: https://docs.docanalyzer-ai.com
+- Community Forum: https://community.docanalyzer-ai.com
+- Email Support: support@docanalyzer-ai.com
+
+10. APPENDIX
+
+10.1 Package.json Scripts Reference
+
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron:dev": "electron .",
+    "electron:build": "electron-builder",
+    "electron:build:win": "electron-builder --win",
+    "electron:build:mac": "electron-builder --mac",
+    "electron:build:linux": "electron-builder --linux",
+    "test:unit": "vitest",
+    "test:integration": "playwright test tests/integration",
+    "test:e2e": "playwright test tests/e2e",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src/",
+    "format": "prettier --write src/",
+    "postinstall": "electron-builder install-app-deps"
+  }
+}
+
+10.2 Environment Variables
+
+Required:
+- IBM_GRANITE_API_KEY: API key for IBM Granite models
+- NODE_ENV: development | production | test
+
+Optional:
+- LOG_LEVEL: debug | info | warn | error
+- PYTHON_PATH: Custom Python executable path
+- MAX_WORKERS: Number of Python worker processes
+- TEMP_DIR: Custom temporary file directory
+
+10.3 Dependencies Reference
+
+Key Node.js Packages:
+- electron: ^28.0.0
+- vue: ^3.4.0
+- vue-router: ^4.2.0
+- pinia: ^2.1.0
+- chart.js: ^4.4.0
+- nedb: ^1.8.0
+- electron-store: ^8.1.0
+- winston: ^3.11.0
+
+Key Python Packages:
+- docling==0.1.0
+- langchain==0.1.0
+- pillow==10.1.0
+- pandas==2.1.0
+- pytesseract==0.3.10
+
+10.4 API Rate Limits
+
+IBM Granite API (if using cloud):
+- Free tier: 1000 requests/month
+- Standard: 10,000 requests/month
+- Enterprise: Unlimited
+
+Local Inference:
+- No rate limits
+- Limited by system resources
+
+10.5 File Format Support Matrix
+
+| Format | Read | OCR | Tables | Images | Export |
+|--------|------|-----|--------|--------|--------|
+| PDF    | ✓    | ✓   | ✓      | ✓      | ✓      |
+| DOCX   | ✓    | -   | ✓      | ✓      | ✓      |
+| XLSX   | ✓    | -   | ✓      | -      | ✓      |
+| TXT    | ✓    | -   | -      | -      | ✓      |
+| JPG    | ✓    | ✓   | -      | ✓      | -      |
+| PNG    | ✓    | ✓   | -      | ✓      | -      |
+| TIFF   | ✓    | ✓   | -      | ✓      | -      |
+
+10.6 Keyboard Shortcuts
+
+Global:
+- Ctrl/Cmd+O: Import document
+- Ctrl/Cmd+N: New query
+- Ctrl/Cmd+E: Export results
+- Ctrl/Cmd+,: Open settings
+- Ctrl/Cmd+Q: Quit application
+
+Navigation:
+- Ctrl/Cmd+1: Document library
+- Ctrl/Cmd+2: Document preview
+- Ctrl/Cmd+3: Results panel
+- Tab: Navigate between panels
+
+Analysis:
+- Enter: Execute query
+- Ctrl/Cmd+Enter: Execute with options
+- Esc: Cancel processing
+
+10.7 Additional Resources
+
+Official Documentation:
+- Electron: https://www.electronjs.org/docs
+- Vue 3: https://vuejs.org/guide/
+- Docling: https://github.com/DS4SD/docling
+- IBM Granite: https://www.ibm.com/granite
+
+Community Resources:
+- Awesome Electron: https://github.com/sindresorhus/awesome-electron
+- Vue Composition API: https://vuejs.org/api/composition-api
+- LangChain Docs: https://python.langchain.com/
+
+Learning Resources:
+- Electron Tutorial: https://www.electronjs.org/docs/latest/tutorial
+- Vue 3 Course: https://vueschool.io/courses/vue-3-composition-api
+- AI Integration Patterns: https://www.patterns.dev/
+
+================================================================================
+
+Notes:
+- This is a living document. Update as implementation evolves.
+- All code examples are illustrative and may need adjustment.
+- Security best practices should be reviewed before production deployment.
+- Performance benchmarks should be validated on target hardware.
+- Consult IBM Granite documentation for latest API specifications.
+- Test thoroughly on all target platforms before release.
+
+Document Version: 1.0.0
+Last Updated: October 31, 2025
+Next Review: December 31, 2025

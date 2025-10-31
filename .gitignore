@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+src/python/venv/
+src/python/__pycache__/
+
+# Build outputs
+dist/
+dist-electron/
+out/
+
+# Environment variables
+.env
+.env.local
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Database
+*.db
+*.nedb
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Build artifacts
+*.exe
+*.dmg
+*.AppImage
+*.deb

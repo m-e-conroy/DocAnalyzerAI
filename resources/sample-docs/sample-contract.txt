@@ -1,0 +1,130 @@
+SOFTWARE LICENSE AGREEMENT
+
+This Software License Agreement ("Agreement") is entered into as of October 1, 2025 ("Effective Date"), by and between:
+
+LICENSOR:
+TechSupply Solutions Inc.
+456 Tech Park Drive
+San Francisco, CA 94105
+
+LICENSEE:
+Acme Corporation
+123 Business Avenue
+New York, NY 10001
+
+WHEREAS, Licensor owns and has developed certain proprietary software known as "DocAnalyzer AI" ("Software"); and
+
+WHEREAS, Licensee desires to obtain a license to use the Software under the terms and conditions set forth in this Agreement;
+
+NOW, THEREFORE, in consideration of the mutual covenants and agreements contained herein, the parties agree as follows:
+
+1. GRANT OF LICENSE
+
+1.1 License Grant. Subject to the terms and conditions of this Agreement, Licensor hereby grants to Licensee a non-exclusive, non-transferable license to use the Software for Licensee's internal business purposes only.
+
+1.2 Scope of Use. The license granted herein permits Licensee to:
+   (a) Install and use the Software on up to five (5) devices
+   (b) Make one (1) backup copy of the Software
+   (c) Access documentation and support materials
+   (d) Receive software updates and patches during the term
+
+1.3 Restrictions. Licensee shall not:
+   (a) Modify, adapt, translate, or create derivative works
+   (b) Reverse engineer, decompile, or disassemble the Software
+   (c) Rent, lease, sublicense, or transfer the Software to third parties
+   (d) Remove or alter any proprietary notices or labels
+   (e) Use the Software for service bureau or time-sharing purposes
+
+2. OWNERSHIP AND INTELLECTUAL PROPERTY
+
+2.1 Ownership. The Software and all intellectual property rights therein are and shall remain the exclusive property of Licensor. This Agreement does not convey any ownership interest in the Software.
+
+2.2 Confidentiality. Licensee acknowledges that the Software contains proprietary and confidential information of Licensor and agrees to maintain such information in confidence.
+
+3. FEES AND PAYMENT
+
+3.1 License Fees. Licensee shall pay to Licensor the following fees:
+   - Initial License Fee: $6,000.00 (one-time)
+   - Annual Maintenance: $2,250.00 (payable annually)
+   - Professional Services: $125.00 per hour (as needed)
+
+3.2 Payment Terms. All fees are due within thirty (30) days of invoice date. Late payments shall accrue interest at 1.5% per month.
+
+4. TERM AND TERMINATION
+
+4.1 Term. This Agreement shall commence on the Effective Date and continue for an initial term of one (1) year, automatically renewing for successive one-year periods unless terminated as provided herein.
+
+4.2 Termination. Either party may terminate this Agreement:
+   (a) Upon thirty (30) days written notice if the other party breaches any material term
+   (b) Immediately if the other party becomes insolvent or files for bankruptcy
+
+4.3 Effect of Termination. Upon termination:
+   (a) Licensee shall immediately cease all use of the Software
+   (b) Licensee shall destroy or return all copies of the Software
+   (c) Licensee shall certify in writing compliance with the above
+
+5. WARRANTY AND DISCLAIMER
+
+5.1 Limited Warranty. Licensor warrants that the Software will substantially conform to published specifications for ninety (90) days from the Effective Date.
+
+5.2 Disclaimer. EXCEPT AS EXPRESSLY PROVIDED ABOVE, THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT.
+
+6. LIMITATION OF LIABILITY
+
+6.1 Limitation. IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING LOST PROFITS, LOST DATA, OR BUSINESS INTERRUPTION.
+
+6.2 Cap. LICENSOR'S TOTAL LIABILITY UNDER THIS AGREEMENT SHALL NOT EXCEED THE AMOUNT OF FEES PAID BY LICENSEE IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
+
+7. SUPPORT AND MAINTENANCE
+
+7.1 Support Services. During the term of this Agreement and upon payment of annual maintenance fees, Licensor shall provide:
+   (a) Email and phone support during business hours
+   (b) Software updates and bug fixes
+   (c) Access to online documentation and knowledge base
+   (d) Response to critical issues within four (4) hours
+
+7.2 Exclusions. Support does not include:
+   (a) Issues caused by unauthorized modifications
+   (b) Problems with third-party software or hardware
+   (c) User training or consulting services (available separately)
+   (d) Issues outside normal use parameters
+
+8. DATA PRIVACY AND SECURITY
+
+8.1 Data Protection. Licensee acknowledges that the Software may process confidential or personal data. Licensee is responsible for compliance with all applicable data protection laws.
+
+8.2 Security. Licensee shall implement appropriate security measures to protect the Software and any data processed through it from unauthorized access or use.
+
+9. GENERAL PROVISIONS
+
+9.1 Governing Law. This Agreement shall be governed by the laws of the State of California, without regard to conflicts of law principles.
+
+9.2 Dispute Resolution. Any disputes arising under this Agreement shall be resolved through binding arbitration in San Francisco, California, under the rules of the American Arbitration Association.
+
+9.3 Entire Agreement. This Agreement constitutes the entire agreement between the parties and supersedes all prior agreements or understandings, whether written or oral.
+
+9.4 Amendments. This Agreement may only be amended by written agreement signed by both parties.
+
+9.5 Assignment. Licensee may not assign this Agreement without prior written consent of Licensor. Any attempted assignment in violation of this provision shall be void.
+
+9.6 Severability. If any provision of this Agreement is held invalid or unenforceable, the remaining provisions shall continue in full force and effect.
+
+9.7 Waiver. The failure of either party to enforce any right or provision shall not constitute a waiver of such right or provision.
+
+9.8 Notices. All notices under this Agreement shall be in writing and delivered by certified mail, courier, or email to the addresses set forth above.
+
+9.9 Force Majeure. Neither party shall be liable for delays or failures in performance resulting from causes beyond its reasonable control.
+
+10. ACCEPTANCE
+
+By installing or using the Software, Licensee acknowledges that it has read, understood, and agrees to be bound by the terms and conditions of this Agreement.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date.
+
+LICENSOR:                               LICENSEE:
+TechSupply Solutions Inc.               Acme Corporation
+
+By: _________________________           By: _________________________
+Name: Sarah Johnson                     Name: Michael Chen
+Title: Chief Executive Officer          Title: Chief Technology Officer
+Date: October 1, 2025                   Date: October 1, 2025

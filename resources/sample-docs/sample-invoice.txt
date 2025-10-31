@@ -1,0 +1,41 @@
+INVOICE #INV-2025-001
+Invoice Date: October 15, 2025
+Due Date: November 15, 2025
+
+FROM:
+TechSupply Solutions Inc.
+456 Tech Park Drive
+San Francisco, CA 94105
+Phone: (415) 555-0123
+Email: billing@techsupply.example
+
+BILL TO:
+Acme Corporation
+123 Business Avenue
+New York, NY 10001
+Attn: Accounts Payable
+
+DESCRIPTION                          QTY    UNIT PRICE    AMOUNT
+─────────────────────────────────────────────────────────────────
+Software License - Enterprise        5      $1,200.00     $6,000.00
+Annual Support & Maintenance         5      $  450.00     $2,250.00
+Professional Training Sessions       3      $  750.00     $2,250.00
+Custom Integration Services          40hrs  $  125.00     $5,000.00
+Cloud Storage (1TB/year)            1      $  299.00     $  299.00
+─────────────────────────────────────────────────────────────────
+
+                                    SUBTOTAL:             $15,799.00
+                                    Tax (8.5%):           $1,342.92
+                                    TOTAL DUE:            $17,141.92
+
+PAYMENT TERMS:
+Net 30 days. Please make payment to:
+Account: TechSupply Solutions Inc.
+Bank: First National Bank
+Account #: 123456789
+Routing #: 987654321
+
+For wire transfers or questions, please contact:
+billing@techsupply.example or call (415) 555-0123
+
+Thank you for your business!
