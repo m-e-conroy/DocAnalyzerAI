@@ -1,6 +1,6 @@
 const fs = require('fs').promises;
 const path = require('path');
-const { Parser } = require('json2csv');
+const { Parser } = require('@json2csv/plainjs');
 const XLSX = require('xlsx');
 const { getQueryFromDb } = require('./database');
 const logger = require('./logger');

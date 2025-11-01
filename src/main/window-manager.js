@@ -11,7 +11,8 @@ function createMainWindow() {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: false,
+      webSecurity: false
     },
     icon: path.join(__dirname, '../../resources/icons/icon.png'),
     title: 'DocAnalyzer AI',

@@ -86,16 +86,25 @@ function sendToPython(data) {
         for (let i = 0; i < lines.length - 1; i++) {
           const line = lines[i].trim();
           if (line) {
-            const response = JSON.parse(line);
-            if (response.requestId === requestId) {
-              worker.stdout.removeListener('data', dataHandler);
-              
-              if (response.success) {
-                resolve(response.data);
-              } else {
-                reject(new Error(response.error || 'Python worker error'));
+            // Check if line starts with { to be valid JSON
+            if (line.startsWith('{')) {
+              try {
+                const response = JSON.parse(line);
+                if (response.requestId === requestId) {
+                  worker.stdout.removeListener('data', dataHandler);
+                  logger.info('Response matched! RequestId:', requestId);
+                  
+                  if (response.success) {
+                    resolve(response.data);
+                  } else {
+                    reject(new Error(response.error || 'Python worker error'));
+                  }
+                  return;
+                }
+              } catch (parseError) {
+                // Invalid JSON, skip this line
+                logger.error('Failed to parse JSON from Python:', line.substring(0, 200));
               }
-              return;
             }
           }
         }
@@ -110,11 +119,11 @@ function sendToPython(data) {
     // Send request
     worker.stdin.write(JSON.stringify(request) + '\n');
 
-    // Timeout after 5 minutes
+    // Timeout after 60 minutes (vision-language models on CPU are EXTREMELY slow)
     setTimeout(() => {
       worker.stdout.removeListener('data', dataHandler);
       reject(new Error('Python worker timeout'));
-    }, 300000);
+    }, 3600000);
   });
 }
 
@@ -166,10 +175,13 @@ async function processQuery(documentId, query, outputFormat = 'text') {
 
     // Parse document if not already parsed
     if (!document.metadata.parsed) {
+      logger.info('Document not parsed yet - parsing now...');
       await parseDocument(documentId);
+      logger.info('Parsing complete - reloading document...');
       // Reload document with updated metadata
       const updatedDoc = await getDocumentFromDb(documentId);
       document.metadata = updatedDoc.metadata;
+      logger.info('Document reloaded - proceeding with AI query...');
     }
 
     logger.info('Processing query for document:', documentId);
@@ -184,6 +196,7 @@ async function processQuery(documentId, query, outputFormat = 'text') {
     const result = await sendToPython({
       action: 'process_query',
       document_content: document.metadata.content,
+      document_filepath: document.filepath,  // Add file path for vision-language models
       query: query,
       output_format: outputFormat,
       model_config: {

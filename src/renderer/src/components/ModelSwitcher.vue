@@ -59,24 +59,31 @@ const loading = ref(false);
 const switchingModel = ref(false);
 const selectedModelKey = ref(null);
 
-const useLocalModel = computed(() => settingsStore.ai.useLocalModel);
+const useLocalModel = computed(() => settingsStore.settings?.ai?.useLocalModel || false);
 
 // Load available models
 async function loadModels() {
   loading.value = true;
   try {
     const result = await window.electronAPI.listModels();
-    if (result.success) {
-      availableModels.value = result.models;
+    if (result.success && result.data) {
+      availableModels.value = result.data;
       
       // Find currently loaded model
-      const loaded = result.models.find(m => m.loaded);
+      const loaded = result.data.find(m => m.loaded);
       if (loaded) {
         loadedModel.value = loaded.key;
         selectedModelKey.value = loaded.key;
       } else {
-        // Set to settings default
-        selectedModelKey.value = settingsStore.ai.localModelKey;
+        // Check settings for loaded model
+        const settingsModelKey = settingsStore.settings?.ai?.localModelKey;
+        if (settingsModelKey) {
+          loadedModel.value = settingsModelKey;
+          selectedModelKey.value = settingsModelKey;
+        } else {
+          // Set to default
+          selectedModelKey.value = 'granite-docling-258m';
+        }
       }
     }
   } catch (error) {
@@ -89,7 +96,12 @@ async function loadModels() {
 // Handle model selection change
 function handleModelChange(modelKey) {
   // Just update selection, user needs to click "Load Model" to actually load it
-  settingsStore.updateAI({ localModelKey: modelKey });
+  if (settingsStore.settings?.ai) {
+    settingsStore.updateSettings({ 
+      ...settingsStore.settings,
+      ai: { ...settingsStore.settings.ai, localModelKey: modelKey }
+    });
+  }
 }
 
 // Load the selected model
@@ -124,13 +136,14 @@ async function handleLoadSelected() {
 }
 
 // Watch for local model setting changes
-watch(() => settingsStore.ai.useLocalModel, async (newValue) => {
+watch(() => settingsStore.settings?.ai?.useLocalModel, async (newValue) => {
   if (newValue) {
     await loadModels();
   }
 });
 
 onMounted(async () => {
+  await settingsStore.loadSettings();
   if (useLocalModel.value) {
     await loadModels();
   }

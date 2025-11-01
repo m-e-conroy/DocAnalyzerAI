@@ -71,7 +71,7 @@ const documentStore = useDocumentStore();
 
 const status = ref('Ready');
 const lastUpdated = ref('');
-const processingCount = computed(() => documentStore.processingCount);
+const processingCount = computed(() => documentStore.processingCount || 0);
 
 const importDocument = async () => {
   const result = await window.electronAPI.openFileDialog();
@@ -83,14 +83,16 @@ const importDocument = async () => {
 
 // Update last updated time
 setInterval(() => {
-  const now = new Date();
-  const minutes = Math.floor((now - documentStore.lastUpdate) / 60000);
-  if (minutes === 0) {
-    lastUpdated.value = 'Just now';
-  } else if (minutes === 1) {
-    lastUpdated.value = '1 min ago';
-  } else {
-    lastUpdated.value = `${minutes} mins ago`;
+  if (documentStore.lastUpdate) {
+    const now = new Date();
+    const minutes = Math.floor((now - documentStore.lastUpdate) / 60000);
+    if (minutes === 0) {
+      lastUpdated.value = 'Just now';
+    } else if (minutes === 1) {
+      lastUpdated.value = '1 min ago';
+    } else {
+      lastUpdated.value = `${minutes} mins ago`;
+    }
   }
 }, 60000);
 </script>

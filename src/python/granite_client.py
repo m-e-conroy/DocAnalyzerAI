@@ -46,7 +46,8 @@ def process_query_with_ai(
     document_content: Dict[str, Any],
     query: str,
     output_format: str = 'text',
-    model_config: Optional[Dict[str, Any]] = None
+    model_config: Optional[Dict[str, Any]] = None,
+    document_filepath: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     Process query using IBM Granite AI (Local or API)
@@ -56,6 +57,7 @@ def process_query_with_ai(
         query: User's natural language question
         output_format: Desired output format (text, table, chart, json)
         model_config: AI model configuration
+        document_filepath: Path to original document file (for vision-language models)
     
     Returns:
         Dictionary containing answer, confidence, and any extracted data
@@ -77,7 +79,7 @@ def process_query_with_ai(
         local_model_key = model_config.get('local_model_key')
         
         if use_local and LOCAL_MODELS_AVAILABLE and local_model_key:
-            result = _process_with_local_model(text_content, query, output_format, model_config)
+            result = _process_with_local_model(text_content, query, output_format, model_config, document_filepath)
         elif LANGCHAIN_AVAILABLE and os.getenv('IBM_GRANITE_API_KEY'):
             result = _process_with_granite_api(text_content, query, output_format, model_config)
         else:
@@ -98,15 +100,18 @@ def _process_with_local_model(
     text_content: str,
     query: str,
     output_format: str,
-    model_config: Dict[str, Any]
+    model_config: Dict[str, Any],
+    document_filepath: Optional[str] = None
 ) -> Dict[str, Any]:
     """Process query using locally downloaded Granite model"""
     try:
+        logger.info(f"_process_with_local_model called with document_filepath: {document_filepath}")
         model_manager = get_model_manager()
         if not model_manager:
             raise RuntimeError("Local model manager not available")
         
         local_model_key = model_config.get('local_model_key')
+        logger.info(f"Using local model: {local_model_key}")
         
         # Check if model is loaded
         if model_manager.get_loaded_model() != local_model_key:
@@ -129,11 +134,12 @@ Please provide a clear, accurate answer based on the document content.
 
 Answer:"""
         
-        # Generate response
+        # Generate response - pass file path for vision-language models
         response = model_manager.generate_response(
             prompt=prompt,
             max_length=model_config.get('max_tokens', 512),
-            temperature=model_config.get('temperature', 0.7)
+            temperature=model_config.get('temperature', 0.7),
+            image_path=document_filepath  # Pass image path for vision-language models
         )
         
         if not response.get('success'):

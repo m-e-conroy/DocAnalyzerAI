@@ -238,6 +238,16 @@ const totalCacheSize = computed(() => {
 onMounted(async () => {
   await loadModels();
   
+  // Load current settings to see if a model is already loaded
+  try {
+    const response = await window.electronAPI.getSettings();
+    if (response.success && response.data.ai?.localModelKey) {
+      loadedModel.value = response.data.ai.localModelKey;
+    }
+  } catch (err) {
+    console.error('Failed to load current model from settings:', err);
+  }
+  
   // Listen for download progress
   window.electronAPI.onModelDownloadProgress((data) => {
     if (data.modelKey === downloadingModel.value) {
@@ -323,6 +333,21 @@ async function handleLoad(modelKey) {
     
     if (response.success) {
       loadedModel.value = modelKey;
+      
+      // Update settings to persist the loaded model
+      const currentSettings = await window.electronAPI.getSettings();
+      if (currentSettings.success) {
+        const updatedSettings = {
+          ...currentSettings.data,
+          ai: {
+            ...currentSettings.data.ai,
+            useLocalModel: true,
+            localModelKey: modelKey
+          }
+        };
+        await window.electronAPI.updateSettings(updatedSettings);
+      }
+      
       ElMessage.success({
         message: 'Model loaded successfully! You can now use it for document analysis.',
         duration: 5000
@@ -345,6 +370,21 @@ async function handleUnload() {
     
     if (response.success) {
       loadedModel.value = null;
+      
+      // Update settings to clear the loaded model
+      const currentSettings = await window.electronAPI.getSettings();
+      if (currentSettings.success) {
+        const updatedSettings = {
+          ...currentSettings.data,
+          ai: {
+            ...currentSettings.data.ai,
+            useLocalModel: false,
+            localModelKey: null
+          }
+        };
+        await window.electronAPI.updateSettings(updatedSettings);
+      }
+      
       ElMessage.success('Model unloaded successfully');
     } else {
       ElMessage.error(response.error || 'Failed to unload model');

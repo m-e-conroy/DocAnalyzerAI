@@ -1,0 +1,38 @@
+When updating the application with the points below, the AI should:
+
+- Diagnose and fix the theme toggle so that switching between Light and Dark modes immediately updates the application's appearance.
+- Add a timer that starts when document analysis begins and displays the elapsed time to the user until the process completes.
+- Create reusable analysis scripts capable of batch-processing documents with varying formats but similar content, allowing users to select or apply these scripts as needed.
+- Implement a real-time progress indicator or status messages during document analysis to keep users informed about the current stage and overall progress.
+
+1. The Light/Dark theme toggle in the settings menu does not change the application's appearance as expected.
+2. Implement a timer feature to display the duration of each document analysis process to the user.
+3. Develop predefined analysis scripts that can handle and batch-process documents containing similar information but with different formatting styles.
+4. Provide real-time status updates during document analysis to inform users of progress and prevent uncertainty about application responsiveness.
+
+- Diagnose and fix the theme toggle:
+  - Review the current theme toggle implementation in the settings menu.
+  - Ensure the toggle updates a global theme state or context.
+  - Apply the theme state to the application's root or main container.
+  - Use CSS variables or a theming library to switch styles dynamically.
+  - Test toggling to confirm immediate visual updates.
+
+- Add a timer for document analysis:
+  - Start a timer when analysis begins (e.g., on button click or API call).
+  - Use setInterval to update elapsed time in the UI.
+  - Stop and reset the timer when analysis completes.
+  - Display the timer prominently during analysis.
+
+- Create reusable batch analysis scripts:
+  - Define a script interface or template for analysis routines.
+  - Allow users to select or configure scripts before processing.
+  - Implement logic to process multiple documents in a loop or batch.
+  - Ensure scripts handle different formats but similar content structures.
+  - Provide a way to save, load, and manage these scripts.
+
+- Implement real-time progress/status updates:
+  - Break analysis into identifiable stages or steps.
+  - Emit progress events or update a status variable during processing.
+  - Display a progress bar or status messages in the UI.
+  - Ensure updates are frequent enough to keep users informed.
+  - Handle errors or long-running steps with appropriate messages.

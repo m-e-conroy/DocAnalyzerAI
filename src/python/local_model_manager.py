@@ -5,12 +5,15 @@ Handles downloading, caching, and loading models from Hugging Face
 
 import os
 import json
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
+logger = logging.getLogger(__name__)
+
 try:
     from huggingface_hub import snapshot_download, hf_hub_download, list_repo_files
-    from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline
+    from transformers import AutoTokenizer, AutoModelForCausalLM, AutoModel, AutoProcessor, AutoModelForVision2Seq, pipeline
     import torch
     HF_AVAILABLE = True
 except ImportError:
@@ -101,6 +104,7 @@ class LocalModelManager:
         self.current_tokenizer = None
         self.current_pipeline = None
         self.current_model_id = None
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
     
     def _load_metadata(self) -> Dict:
         """Load metadata about downloaded models"""
@@ -274,27 +278,47 @@ class LocalModelManager:
             # Determine device
             device = "cuda" if torch.cuda.is_available() else "cpu"
             
-            # Load tokenizer
-            self.current_tokenizer = AutoTokenizer.from_pretrained(str(model_path))
+            # Try to load processor first (for multimodal models like Idefics3)
+            try:
+                self.current_tokenizer = AutoProcessor.from_pretrained(str(model_path))
+                is_multimodal = True
+            except:
+                # Fall back to tokenizer for text-only models
+                self.current_tokenizer = AutoTokenizer.from_pretrained(str(model_path))
+                is_multimodal = False
             
-            # Load model
-            self.current_model = AutoModelForCausalLM.from_pretrained(
-                str(model_path),
-                torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-                device_map="auto" if device == "cuda" else None,
-                low_cpu_mem_usage=True
-            )
+            # Load model - use AutoModelForVision2Seq for multimodal, CausalLM for text-only
+            if is_multimodal:
+                logger.info("Loading multimodal model with AutoModelForVision2Seq...")
+                self.current_model = AutoModelForVision2Seq.from_pretrained(
+                    str(model_path),
+                    torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+                    device_map="auto" if device == "cuda" else None,
+                    low_cpu_mem_usage=True,
+                    trust_remote_code=True
+                )
+            else:
+                logger.info("Loading text-only model with AutoModelForCausalLM...")
+                self.current_model = AutoModelForCausalLM.from_pretrained(
+                    str(model_path),
+                    torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+                    device_map="auto" if device == "cuda" else None,
+                    low_cpu_mem_usage=True
+                )
             
-            if device == "cpu":
+            if device == "cpu" and not (device == "cuda" and hasattr(self.current_model, 'hf_device_map')):
                 self.current_model = self.current_model.to(device)
             
-            # Create pipeline
-            self.current_pipeline = pipeline(
-                "text-generation",
-                model=self.current_model,
-                tokenizer=self.current_tokenizer,
-                device=device
-            )
+            # Create pipeline - skip for multimodal models, handle manually
+            if not is_multimodal:
+                self.current_pipeline = pipeline(
+                    "text-generation",
+                    model=self.current_model,
+                    tokenizer=self.current_tokenizer,
+                    device=device
+                )
+            else:
+                self.current_pipeline = None  # Will handle inference manually for multimodal
             
             self.current_model_id = model_key
             
@@ -327,7 +351,7 @@ class LocalModelManager:
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
     
-    def generate_response(self, prompt: str, max_length: int = 512, temperature: float = 0.7) -> Dict:
+    def generate_response(self, prompt: str, max_length: int = 512, temperature: float = 0.7, image_path: Optional[str] = None) -> Dict:
         """
         Generate text using the loaded model
         
@@ -335,28 +359,124 @@ class LocalModelManager:
             prompt: Input prompt
             max_length: Maximum length of generated text
             temperature: Sampling temperature
+            image_path: Path to image file for vision-language models
         
         Returns:
             Dict with generated text or error
         """
-        if not self.current_pipeline:
+        if not self.current_model:
             return {"success": False, "error": "No model loaded. Please load a model first."}
         
         try:
-            result = self.current_pipeline(
-                prompt,
-                max_length=max_length,
-                temperature=temperature,
-                do_sample=True,
-                top_p=0.9,
-                num_return_sequences=1
-            )
+            # Use pipeline if available (text-only models)
+            if self.current_pipeline:
+                result = self.current_pipeline(
+                    prompt,
+                    max_length=max_length,
+                    temperature=temperature,
+                    do_sample=True,
+                    top_p=0.9,
+                    num_return_sequences=1
+                )
+                
+                generated_text = result[0]['generated_text']
+                
+                # Remove the prompt from the response
+                if generated_text.startswith(prompt):
+                    generated_text = generated_text[len(prompt):].strip()
             
-            generated_text = result[0]['generated_text']
-            
-            # Remove the prompt from the response
-            if generated_text.startswith(prompt):
-                generated_text = generated_text[len(prompt):].strip()
+            # For multimodal models without pipeline (vision-language models)
+            else:
+                # Check if this is a vision-language model (like Granite Docling)
+                model_info = self.list_available_models()
+                current_model_info = next((m for m in model_info if m['key'] == self.current_model_id), None)
+                
+                if current_model_info and 'docling' in current_model_info.get('name', '').lower():
+                    # This is a document understanding model that requires images
+                    logger.info(f"Detected Granite Docling model - checking for image_path: {image_path}")
+                    if not image_path or not os.path.exists(image_path):
+                        logger.error(f"Image path missing or invalid for Docling model: {image_path}")
+                        return {
+                            "success": False,
+                            "error": "This model (Granite Docling) is designed for document image analysis and requires image inputs. For text-only documents, please use a text-based model like Granite 13B Chat instead."
+                        }
+                    
+                    # Process image with vision-language model
+                    try:
+                        logger.info(f"Loading image from: {image_path}")
+                        from PIL import Image
+                        image = Image.open(image_path)
+                        logger.info(f"Image loaded successfully - size: {image.size}")
+                        
+                        # For vision-language models like Idefics3, the prompt must include <image> placeholder
+                        # The number of <image> tokens must match the number of images provided
+                        vision_prompt = f"<image>\n{prompt}"
+                        logger.info(f"Using vision prompt with image placeholder: {vision_prompt[:100]}...")
+                        
+                        # Create inputs with image and text (current_tokenizer is actually the processor for multimodal models)
+                        logger.info("Processing image with tokenizer/processor...")
+                        inputs = self.current_tokenizer(
+                            images=image,
+                            text=vision_prompt,
+                            return_tensors="pt"
+                        )
+                        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+                        logger.info(f"Inputs prepared - keys: {inputs.keys()}")
+                        
+                        logger.info("Starting model generation (this may take a while on CPU)...")
+                        outputs = self.current_model.generate(
+                            **inputs,
+                            max_new_tokens=max_length,
+                            temperature=temperature,
+                            do_sample=True,
+                            top_p=0.9
+                        )
+                        logger.info("Model generation complete - decoding output...")
+                        
+                        generated_text = self.current_tokenizer.decode(outputs[0], skip_special_tokens=True)
+                        logger.info(f"Generated text length: {len(generated_text)}")
+                        
+                        # Remove the prompt from the response
+                        if generated_text.startswith(prompt):
+                            generated_text = generated_text[len(prompt):].strip()
+                            
+                        logger.info("Vision model processing completed successfully")
+                        return {
+                            "success": True,
+                            "text": generated_text,
+                            "model": self.current_model_id
+                        }
+                            
+                    except Exception as e:
+                        logger.error(f"Vision model processing error: {str(e)}", exc_info=True)
+                        return {
+                            "success": False,
+                            "error": f"Failed to process image with vision model: {str(e)}"
+                        }
+                
+                # Try text-only inference for other multimodal models
+                try:
+                    inputs = self.current_tokenizer(prompt, return_tensors="pt", padding=True)
+                    inputs = {k: v.to(self.device) for k, v in inputs.items()}
+                    
+                    outputs = self.current_model.generate(
+                        **inputs,
+                        max_new_tokens=max_length,
+                        temperature=temperature,
+                        do_sample=True,
+                        top_p=0.9
+                    )
+                    
+                    generated_text = self.current_tokenizer.decode(outputs[0], skip_special_tokens=True)
+                    
+                    # Remove the prompt from the response
+                    if generated_text.startswith(prompt):
+                        generated_text = generated_text[len(prompt):].strip()
+                except Exception as e:
+                    return {
+                        "success": False,
+                        "error": f"This model requires image inputs for document analysis. Error: {str(e)}"
+                    }
             
             return {
                 "success": True,

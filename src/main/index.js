@@ -6,10 +6,16 @@ const { createMainWindow } = require('./window-manager');
 const { initDatabase } = require('./database');
 const logger = require('./logger');
 
+// Disable GPU acceleration to prevent crashes on Windows
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-software-rasterizer');
+
 // Handle creating/removing shortcuts on Windows when installing/uninstalling
-if (require('electron-squirrel-startup')) {
-  app.quit();
-}
+// Commented out for development - only needed for production builds
+// if (require('electron-squirrel-startup')) {
+//   app.quit();
+// }
 
 let mainWindow;
 
@@ -29,11 +35,26 @@ async function initialize() {
 
     // Load the app
     if (process.env.NODE_ENV === 'development') {
-      mainWindow.loadURL('http://localhost:5173');
+      const viteUrl = 'http://localhost:5173';
+      logger.info(`Loading dev server from ${viteUrl}`);
+      await mainWindow.loadURL(viteUrl);
       mainWindow.webContents.openDevTools();
+      logger.info('Dev server loaded successfully');
     } else {
       mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
     }
+
+    // Log any console errors from renderer
+    mainWindow.webContents.on('console-message', (event) => {
+      if (event.level === 3) { // Error level
+        logger.error(`Renderer error: ${event.message}`);
+      }
+    });
+
+    // Log if page fails to load
+    mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+      logger.error(`Failed to load page: ${errorCode} - ${errorDescription}`);
+    });
 
     logger.info('Application initialized successfully');
   } catch (error) {

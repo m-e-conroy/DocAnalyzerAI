@@ -52,11 +52,11 @@ def handle_parse_document(request_id, file_path, options):
         send_response(request_id, False, error=str(e))
 
 
-def handle_process_query(request_id, document_content, query, output_format, model_config):
+def handle_process_query(request_id, document_content, query, output_format, model_config, document_filepath=None):
     """Handle AI query processing request"""
     try:
         logger.info(f"Processing query: {query}")
-        result = process_query_with_ai(document_content, query, output_format, model_config)
+        result = process_query_with_ai(document_content, query, output_format, model_config, document_filepath)
         send_response(request_id, True, result)
     except Exception as e:
         logger.error(f"Failed to process query: {str(e)}")
@@ -183,10 +183,11 @@ def main():
                     
                 elif action == 'process_query':
                     document_content = request.get('document_content')
+                    document_filepath = request.get('document_filepath')  # Get file path for vision models
                     query = request.get('query')
                     output_format = request.get('output_format', 'text')
                     model_config = request.get('model_config', {})
-                    handle_process_query(request_id, document_content, query, output_format, model_config)
+                    handle_process_query(request_id, document_content, query, output_format, model_config, document_filepath)
                     
                 elif action == 'list_models':
                     handle_list_models(request_id)

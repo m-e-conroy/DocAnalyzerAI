@@ -4,11 +4,25 @@ Handles parsing of various document formats
 """
 
 import logging
+import sys
+import os
 from pathlib import Path
 from typing import Dict, Any, Optional
 import time
+from contextlib import contextmanager
 
 logger = logging.getLogger(__name__)
+
+@contextmanager
+def suppress_stdout():
+    """Context manager to suppress stdout (for noisy libraries)"""
+    with open(os.devnull, 'w') as devnull:
+        old_stdout = sys.stdout
+        sys.stdout = devnull
+        try:
+            yield
+        finally:
+            sys.stdout = old_stdout
 
 try:
     from docling.document_converter import DocumentConverter
@@ -40,7 +54,10 @@ def parse_document(file_path: str, options: Dict[str, Any]) -> Dict[str, Any]:
         # Get file extension
         file_ext = file_path_obj.suffix.lower()
         
-        if DOCLING_AVAILABLE:
+        # Use fallback for .txt files (not supported by Docling)
+        if file_ext == '.txt' or not DOCLING_AVAILABLE:
+            result = _parse_fallback(file_path_obj, options)
+        elif DOCLING_AVAILABLE:
             result = _parse_with_docling(file_path_obj, options)
         else:
             result = _parse_fallback(file_path_obj, options)
@@ -59,8 +76,10 @@ def parse_document(file_path: str, options: Dict[str, Any]) -> Dict[str, Any]:
 def _parse_with_docling(file_path: Path, options: Dict[str, Any]) -> Dict[str, Any]:
     """Parse document using Docling library"""
     try:
-        converter = DocumentConverter()
-        doc = converter.convert(str(file_path))
+        # Suppress Docling's stdout pollution
+        with suppress_stdout():
+            converter = DocumentConverter()
+            doc = converter.convert(str(file_path))
         
         # Extract content
         content = {

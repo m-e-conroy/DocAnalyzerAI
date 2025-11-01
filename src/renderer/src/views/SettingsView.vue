@@ -223,7 +223,14 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import ModelManager from '../components/ModelManager.vue';
 
 const settingsStore = useSettingsStore();
-const localSettings = ref({});
+const localSettings = ref({
+  app: { theme: 'light', language: 'en' },
+  ai: { useLocalModel: true, model: 'granite-13b-chat', temperature: 0.7, maxTokens: 500 },
+  documents: { maxFileSize: 104857600, autoCleanup: true, retentionDays: 30 },
+  processing: { enableOCR: true, ocrLanguage: 'eng', extractTables: true, extractImages: false, parallelProcessing: true },
+  export: { defaultFormat: 'csv', includeMetadata: true, compression: false },
+  ui: { fontSize: 'medium', showTutorial: true }
+});
 const showSuccess = ref(false);
 
 onMounted(async () => {
